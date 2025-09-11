@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Management System</title>
+  <style>
+    /* ===== Background ===== */
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      background: url("https://images.unsplash.com/photo-1504384308090-c894fdcc538d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80") no-repeat center center/cover;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ===== Header ===== */
+    header {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      color: #00eaff;
+      padding: 20px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+    }
+
+    /* ===== Container (Glassmorphism) ===== */
+    .container {
+      width: 90%;
+      max-width: 1000px;
+      margin: 20px auto;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(12px);
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+      color: #f5f5f5;
+      animation: fadeIn 0.7s ease-in-out;
+    }
+
+    h2 {
+      color: #00eaff;
+      border-left: 5px solid #00eaff;
+      padding-left: 10px;
+      margin-top: 0;
+    }
+
+    /* ===== Form ===== */
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    input, button {
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    input {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+    input::placeholder { color: #ccc; }
+    input:focus {
+      background: rgba(255,255,255,0.25);
+      box-shadow: 0 0 8px #00eaff;
+    }
+
+    button {
+      background: #00eaff;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0099cc;
+      color: #fff;
+    }
+
+    /* ===== Search Box ===== */
+    #searchBox {
+      width: 100%;
+      margin: 15px 0;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 15px;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+    }
+
+    /* ===== Table ===== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      animation: fadeIn 0.5s ease-in-out;
+    }
+    table, th, td {
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    th, td {
+      padding: 12px;
+      text-align: center;
+      color: #fff;
+    }
+    th {
+      background: rgba(0,234,255,0.3);
+      color: #00eaff;
+    }
+    tr:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    /* ===== Action Buttons ===== */
+    .edit-btn {
+      background: #27ae60;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .edit-btn:hover { background: #1e8449; }
+
+    .delete-btn {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .delete-btn:hover { background: #c0392b; }
+
+    /* ===== Animation ===== */
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(10px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+  </style>
+</head>
+<body>
+
+  <header>⚡ Employee Management System</header>
+
+  <div class="container">
+    <h2>Add / Update Employee</h2>
+    <form id="employeeForm">
+      <input type="text" id="name" placeholder="Full Name" required>
+      <input type="text" id="id" placeholder="Employee ID" required>
+      <input type="text" id="course" placeholder="Course / Department" required>
+      <input type="number" id="payment" placeholder="Payment Amount" required>
+      <button type="submit">Save Employee</button>
+    </form>
+
+    <h2>Employee List</h2>
+    <input type="text" id="searchBox" placeholder="🔍 Search employee by name, ID or course...">
+
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>ID</th>
+          <th>Course</th>
+          <th>Payment</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="employeeTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const form = document.getElementById("employeeForm");
+    const table = document.getElementById("employeeTable");
+    const searchBox = document.getElementById("searchBox");
+    let employees = JSON.parse(localStorage.getItem("employees")) || [];
+    let editIndex = null;
+
+    function renderTable(data = employees) {
+      table.innerHTML = "";
+      data.forEach((emp, index) => {
+        table.innerHTML += `
+          <tr>
+            <td>${emp.name}</td>
+            <td>${emp.id}</td>
+            <td>${emp.course}</td>
+            <td>₹${emp.payment}</td>
+            <td>
+              <button class="edit-btn" onclick="editEmployee(${index})">Edit</button>
+              <button class="delete-btn" onclick="deleteEmployee(${index})">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+      localStorage.setItem("employees", JSON.stringify(employees));
+    }
+
+    form.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const newEmployee = {
+        name: document.getElementById("name").value,
+        id: document.getElementById("id").value,
+        course: document.getElementById("course").value,
+        payment: document.getElementById("payment").value,
+      };
+
+      if (editIndex === null) {
+        employees.push(newEmployee);
+      } else {
+        employees[editIndex] = newEmployee;
+        editIndex = null;
+      }
+      form.reset();
+      renderTable();
+    });
+
+    function editEmployee(index) {
+      const emp = employees[index];
+      document.getElementById("name").value = emp.name;
+      document.getElementById("id").value = emp.id;
+      document.getElementById("course").value = emp.course;
+      document.getElementById("payment").value = emp.payment;
+      editIndex = index;
+    }
+
+    function deleteEmployee(index) {
+      if (confirm("Delete this employee?")) {
+        employees.splice(index, 1);
+        renderTable();
+      }
+    }
+
+    searchBox.addEventListener("keyup", function() {
+      const searchValue = searchBox.value.toLowerCase();
+      const filtered = employees.filter(emp =>
+        emp.name.toLowerCase().includes(searchValue) ||
+        emp.id.toLowerCase().includes(searchValue) ||
+        emp.course.toLowerCase().includes(searchValue)
+      );
+      renderTable(filtered);
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
